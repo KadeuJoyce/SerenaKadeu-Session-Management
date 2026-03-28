@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Session Manager | 30s Auto-Logout</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', 'Inter', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    /* Form card - clean, modern, compact */
+    .card {
+      background: white;
+      border-radius: 1.5rem;
+      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
+      width: 100%;
+      max-width: 420px;
+      padding: 2rem 1.8rem;
+      transition: all 0.2s;
+    }
+
+    h2 {
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: #1a2c3e;
+      margin-bottom: 0.3rem;
+    }
+
+    .subhead {
+      color: #5a6e7c;
+      font-size: 0.85rem;
+      margin-bottom: 1.5rem;
+      border-left: 3px solid #667eea;
+      padding-left: 0.7rem;
+    }
+
+    .input-group {
+      margin-bottom: 1.1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #2d3e50;
+      margin-bottom: 0.3rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 1rem;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+      outline: none;
+      background: #fafcff;
+    }
+
+    input:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      background: white;
+    }
+
+    button {
+      width: 100%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 0.75rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 2rem;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-top: 0.5rem;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .logout-btn {
+      background: #e53e3e;
+      margin-top: 1rem;
+      box-shadow: none;
+    }
+
+    .logout-btn:hover {
+      background: #c53030;
+      transform: none;
+    }
+
+    /* Dashboard styles */
+    .welcome-box {
+      background: linear-gradient(135deg, #f5f7ff 0%, #eef2ff 100%);
+      padding: 1rem 1.2rem;
+      border-radius: 1.2rem;
+      margin-bottom: 1.2rem;
+      text-align: center;
+    }
+
+    .welcome-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #2c3e66;
+      word-break: break-word;
+    }
+
+    .welcome-email {
+      font-size: 0.8rem;
+      color: #5a6e7c;
+      margin-top: 0.3rem;
+    }
+
+    .timer-card {
+      background: #f8fafc;
+      border-radius: 1.2rem;
+      padding: 1rem;
+      text-align: center;
+      border: 1px solid #e2edff;
+      margin-bottom: 1rem;
+    }
+
+    .timer-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #4a5b6e;
+      font-weight: 600;
+    }
+
+    .timer-value {
+      font-size: 2.8rem;
+      font-weight: 800;
+      font-family: monospace;
+      color: #2d3748;
+      line-height: 1;
+      margin: 0.3rem 0;
+    }
+
+    .activity-hint {
+      font-size: 0.7rem;
+      color: #667eea;
+      background: #eef2ff;
+      padding: 0.4rem;
+      border-radius: 2rem;
+      display: inline-block;
+      margin-top: 0.5rem;
+    }
+
+    .warning {
+      color: #e53e3e;
+      font-size: 0.7rem;
+      font-weight: 600;
+      margin-top: 0.3rem;
+    }
+
+    hr {
+      margin: 0.8rem 0;
+      border: 0;
+      height: 1px;
+      background: #e2e8f0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1a2c3e;
+      color: white;
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      z-index: 1000;
+      animation: fadeOut 2.5s forwards;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    @keyframes fadeOut {
+      0% { opacity: 1; transform: translateX(-50%) scale(1); }
+      70% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(-50%) scale(0.95); visibility: hidden; }
+    }
+
+    .footer-note {
+      font-size: 0.65rem;
+      text-align: center;
+      color: #8a99aa;
+      margin-top: 1.2rem;
+    }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+  // Session Manager - 30 seconds expiry, auto-logout, form with username, email, password
+  class SessionApp {
+    constructor() {
+      this.isLoggedIn = false;
+      this.user = { name: '', email: '' };
+      this.sessionTimer = null;
+      this.timerInterval = null;
+      this.expiryTime = null;
+      this.cleanupEvents = null;
+    }
+
+    showMsg(text, isError = false) {
+      const old = document.querySelector('.toast');
+      if (old) old.remove();
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = text;
+      if (isError) toast.style.background = '#e53e3e';
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2500);
+    }
+
+    clearTimer() {
+      if (this.sessionTimer) clearTimeout(this.sessionTimer);
+      if (this.timerInterval) clearInterval(this.timerInterval);
+      this.sessionTimer = null;
+      this.timerInterval = null;
+    }
+
+    // Reset session to 30 seconds from now
+    resetSession() {
+      if (!this.isLoggedIn) return;
+      this.clearTimer();
+      this.expiryTime = Date.now() + 30000;
+      
+      this.sessionTimer = setTimeout(() => {
+        if (this.isLoggedIn) this.logout('⏰ Session expired after 30 seconds.');
+      }, 30000);
+      
+      this.startTimerUI();
+    }
+
+    startTimerUI() {
+      if (this.timerInterval) clearInterval(this.timerInterval);
+      this.timerInterval = setInterval(() => {
+        if (!this.isLoggedIn) {
+          if (this.timerInterval) clearInterval(this.timerInterval);
+          return;
+        }
+        const remaining = Math.max(0, Math.floor((this.expiryTime - Date.now()) / 1000));
+        const timerEl = document.getElementById('timerSec');
+        if (timerEl) timerEl.textContent = remaining;
+        
+        const warnEl = document.getElementById('warnMsg');
+        if (warnEl) warnEl.style.display = remaining <= 5 ? 'block' : 'none';
+        
+        if (remaining <= 0 && this.isLoggedIn) this.logout('Session timed out.');
+      }, 200);
+    }
+
+    attachActivity() {
+      const container = document.getElementById('dashboardContainer');
+      if (!container) return;
+      const handler = () => {
+        if (this.isLoggedIn) {
+          this.resetSession();
+          const hint = document.getElementById('activityHint');
+          if (hint) {
+            hint.textContent = '✓ Session extended to 30s!';
+            setTimeout(() => {
+              if (hint) hint.textContent = '🖱️ Click / type anywhere to keep alive';
+            }, 1200);
+          }
+        }
+      };
+      const events = ['click', 'keydown', 'touchstart'];
+      events.forEach(ev => container.addEventListener(ev, handler));
+      this.cleanupEvents = () => {
+        events.forEach(ev => container.removeEventListener(ev, handler));
+      };
+    }
+
+    detachActivity() {
+      if (this.cleanupEvents) this.cleanupEvents();
+      this.cleanupEvents = null;
+    }
+
+    login(username, email, password) {
+      const nameTrim = username.trim();
+      const emailTrim = email.trim();
+      const passTrim = password.trim();
+      
+      if (!nameTrim) { this.showMsg('Please enter username', true); return false; }
+      if (!emailTrim) { this.showMsg('Email is required', true); return false; }
+      if (!emailTrim.includes('@') || !emailTrim.includes('.')) { this.showMsg('Enter valid email', true); return false; }
+      if (!passTrim) { this.showMsg('Password cannot be empty', true); return false; }
+      if (passTrim.length < 3) { this.showMsg('Password must be at least 3 chars', true); return false; }
+      
+      // If already logged in, logout first
+      if (this.isLoggedIn) this.logout(null, true);
+      
+      this.isLoggedIn = true;
+      this.user = { name: nameTrim, email: emailTrim };
+      
+      this.clearTimer();
+      this.expiryTime = Date.now() + 30000;
+      this.sessionTimer = setTimeout(() => {
+        if (this.isLoggedIn) this.logout('⏰ Session expired after 30 seconds.');
+      }, 30000);
+      
+      this.startTimerUI();
+      this.render();
+      this.attachActivity();
+      this.showMsg(`✨ Welcome ${nameTrim}! Session active for 30s`);
+      return true;
+    }
+
+    logout(reason = null, silent = false) {
+      if (!this.isLoggedIn && !silent) return;
+      this.clearTimer();
+      this.detachActivity();
+      this.isLoggedIn = false;
+      this.user = { name: '', email: '' };
+      this.expiryTime = null;
+      if (!silent) this.showMsg(reason || '🔒 You have been logged out.');
+      this.render();
+    }
+
+    manualLogout() {
+      this.logout('👋 Logged out manually.');
+    }
+
+    render() {
+      const app = document.getElementById('app');
+      if (!app) return;
+      
+      if (!this.isLoggedIn) {
+        // LOGIN FORM
+        app.innerHTML = `
+          <div class="card">
+            <h2>🔐 Session Manager</h2>
+            <div class="subhead">Login • 30s auto-logout on inactivity</div>
+            <form id="loginForm">
+              <div class="input-group">
+                <label>👤 Username</label>
+                <input type="text" id="loginName" placeholder="e.g., Maria Santos" autocomplete="off" autofocus>
+              </div>
+              <div class="input-group">
+                <label>📧 Email</label>
+                <input type="email" id="loginEmail" placeholder="hello@example.com">
+              </div>
+              <div class="input-group">
+                <label>🔒 Password</label>
+                <input type="password" id="loginPassword" placeholder="****">
+              </div>
+              <button type="submit">Start Session →</button>
+            </form>
+            <div class="footer-note">
+              ⏱️ Session expires exactly 30 sec after login or last activity.<br>
+              Any click / keypress resets timer.
+            </div>
+          </div>
+        `;
+        const form = document.getElementById('loginForm');
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('loginName').value;
+          const email = document.getElementById('loginEmail').value;
+          const pwd = document.getElementById('loginPassword').value;
+          this.login(name, email, pwd);
+        });
+      } else {
+        // DASHBOARD with welcome message + email + logout button at bottom
+        const remaining = Math.max(0, Math.floor((this.expiryTime - Date.now()) / 1000));
+        app.innerHTML = `
+          <div class="card" id="dashboardContainer">
+            <div class="welcome-box">
+              <div class="welcome-name">👋 Welcome, ${escapeHtml(this.user.name)}!</div>
+              <div class="welcome-email">📧 ${escapeHtml(this.user.email)}</div>
+            </div>
+            
+            <div class="timer-card">
+              <div class="timer-label">⏳ Session expires in</div>
+              <div class="timer-value" id="timerSec">${remaining}</div>
+              <div id="warnMsg" class="warning" style="display: ${remaining <= 5 ? 'block' : 'none'}">⚠️ Expiring soon! Move mouse or click.</div>
+              <div id="activityHint" class="activity-hint">🖱️ Click / type anywhere to keep alive</div>
+            </div>
+            
+            <hr>
+            <button id="logoutBottomBtn" class="logout-btn">🚪 Logout</button>
+            <div class="footer-note">Session resets to 30s on any interaction</div>
+          </div>
+        `;
+        
+        const logoutBtn = document.getElementById('logoutBottomBtn');
+        if (logoutBtn) logoutBtn.addEventListener('click', () => this.manualLogout());
+        
+        // re-attach activity listeners to new container
+        this.attachActivity();
+        // ensure timer UI updates
+        this.startTimerUI();
+      }
+    }
+  }
+  
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    });
+  }
+  
+  // Initialize app
+  const appManager = new SessionApp();
+  appManager.render();
+</script>
+</body>
+</html>
